@@ -1,7 +1,7 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
-import { InsertUser, users, gameCodes } from "../drizzle/schema";
+import { InsertUser, users, gameCodes, gameAssets } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 const IDLE_TIMEOUT_MS = 240_000;
@@ -39,3 +39,17 @@ export async function listAvailableCodes() { const db = await getDb(); if (!db) 
 export async function countAvailableCodes() { const db = await getDb(); if (!db) return 0; const rows = await db.select({ id: gameCodes.id }).from(gameCodes).where(eq(gameCodes.status, 'available')).limit(5000); return rows.length; }
 export async function addGameCode(code: string) { const db = await getDb(); if (!db) throw new Error("Database is not available"); await db.insert(gameCodes).values({ code, status: 'available' }); }
 export async function consumeGameCode(code: string) { const db = await getDb(); if (!db) throw new Error("Database is not available"); const result = await db.update(gameCodes).set({ status: 'consumed', consumedAt: new Date() }).where(and(eq(gameCodes.code, code), eq(gameCodes.status, 'available'))); return (result as any)[0]?.affectedRows === 1; }
+
+export async function getActiveGameAsset() {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db.select().from(gameAssets).orderBy(desc(gameAssets.createdAt)).limit(1);
+  return rows[0];
+}
+
+export async function setActiveGameAsset(asset: { objectKey: string; fileName: string; fileSize: number; contentType: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.insert(gameAssets).values(asset);
+  return getActiveGameAsset();
+}

@@ -15,6 +15,13 @@
       "when": 1797334375126,
       "tag": "0001_amazing_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797335008461,
+      "tag": "0002_mean_avengers",
+      "breakpoints": true
     }
   ]
 }

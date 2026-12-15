@@ -21,6 +21,16 @@ export const gameCodes = mysqlTable("game_codes", {
   consumedAt: timestamp("consumedAt"),
 });
 
+export const gameAssets = mysqlTable("game_assets", {
+  id: int("id").autoincrement().primaryKey(),
+  objectKey: varchar("objectKey", { length: 255 }).notNull().unique(),
+  fileName: varchar("fileName", { length: 255 }).notNull(),
+  fileSize: int("fileSize").notNull(),
+  contentType: varchar("contentType", { length: 120 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type GameCode = typeof gameCodes.$inferSelect;
+export type GameAsset = typeof gameAssets.$inferSelect;

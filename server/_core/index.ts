@@ -5,18 +5,27 @@ import crypto from "crypto";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { publicPlatformScript } from "./publicConfig";
+import { ENV } from "./env";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { addGameCode, consumeGameCode, countAvailableCodes, listAvailableCodes } from "../db";
+import { addGameCode, consumeGameCode, countAvailableCodes, listAvailableCodes, getActiveGameAsset, setActiveGameAsset } from "../db";
 
 const ADMIN_COOKIE = "blockkey_admin";
 const ADMIN_PASSWORD = process.env.BLOCKKEY_ADMIN_PASSWORD || "Hh01477410";
 const DOWNLOAD_URL = process.env.GAME_DOWNLOAD_URL || "https://www.minecraft.net/en-us/download";
+const MAX_APK_BYTES = 500 * 1024 * 1024;
 const sessions = new Set<string>();
 const normalizeCode = (value: string) => value.trim().replace(/\s+/g, "").toUpperCase();
 const safeEqual = (a: string, b: string) => { const aa = Buffer.from(a); const bb = Buffer.from(b); return aa.length === bb.length && crypto.timingSafeEqual(aa, bb); };
 const isAdmin = (req: express.Request) => { const token = req.cookies?.[ADMIN_COOKIE]; return Boolean(token && sessions.has(token)); };
+async function storageRequest(path: string, init?: RequestInit) {
+  if (!ENV.forgeApiUrl || !ENV.forgeApiKey) throw new Error("Storage service is not configured");
+  const response = await fetch(`${ENV.forgeApiUrl}${path}`, { ...init, headers: { ...(init?.headers || {}), Authorization: `Bearer ${ENV.forgeApiKey}` } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Storage request failed");
+  return data as { url?: string };
+}
 
 async function startServer() {
   const app = express(); const server = createServer(app);
@@ -26,11 +35,38 @@ async function startServer() {
   app.get("/api/platform/config.js", (_req, res) => { res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript()); });
 
   app.get("/api/store/status", async (_req, res) => { try { res.json({ available: await countAvailableCodes() }); } catch { res.status(503).json({ error: "تعذر الاتصال بقاعدة البيانات" }); } });
-  app.post("/api/store/redeem", async (req, res) => { const code = typeof req.body?.code === "string" ? normalizeCode(req.body.code) : ""; if (!code || code.length < 6) return res.status(400).json({ error: "اكتب كودًا صحيحًا" }); try { const consumed = await consumeGameCode(code); if (!consumed) return res.status(404).json({ error: "كود الشراء غير صالح أو تم استخدامه من قبل" }); return res.json({ ok: true, downloadUrl: DOWNLOAD_URL }); } catch { return res.status(503).json({ error: "الخدمة غير متاحة مؤقتًا" }); } });
+  app.post("/api/store/redeem", async (req, res) => {
+    const code = typeof req.body?.code === "string" ? normalizeCode(req.body.code) : "";
+    if (!code || code.length < 6) return res.status(400).json({ error: "اكتب كود شراء صحيحًا" });
+    try {
+      const asset = await getActiveGameAsset();
+      if (!asset) return res.status(503).json({ error: "ملف APK غير مرفوع حاليًا، تواصل مع المتجر" });
+      const signed = await storageRequest(`/v1/storage/presign/get?path=${encodeURIComponent(asset.objectKey)}&expires=300`);
+      if (!signed.url) throw new Error("No download URL");
+      const consumed = await consumeGameCode(code);
+      if (!consumed) return res.status(404).json({ error: "كود الشراء غير صالح أو تم استخدامه من قبل" });
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({ ok: true, downloadUrl: signed.url, fileName: asset.fileName });
+    } catch (error) {
+      console.error("[Download]", error);
+      return res.status(503).json({ error: "ملف التنزيل غير جاهز حاليًا، تواصل مع المتجر" });
+    }
+  });
 
   app.post("/api/admin/login", (req, res) => { const password = typeof req.body?.password === "string" ? req.body.password : ""; if (!safeEqual(password, ADMIN_PASSWORD)) return res.status(401).json({ error: "كلمة المرور غير صحيحة" }); const token = crypto.randomBytes(24).toString("hex"); sessions.add(token); res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200`); res.json({ ok: true }); });
   app.post("/api/admin/logout", (req, res) => { const token = req.cookies?.[ADMIN_COOKIE]; if (token) sessions.delete(token); res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=; Path=/; HttpOnly; Max-Age=0`); res.json({ ok: true }); });
   app.get("/api/admin/codes", async (req, res) => { if (!isAdmin(req)) return res.status(401).json({ error: "غير مصرح" }); res.json({ codes: await listAvailableCodes() }); });
+  app.get("/api/admin/apk", async (req, res) => { if (!isAdmin(req)) return res.status(401).json({ error: "غير مصرح" }); const asset = await getActiveGameAsset(); res.json({ asset: asset ? { fileName: asset.fileName, fileSize: asset.fileSize, contentType: asset.contentType, createdAt: asset.createdAt } : null }); });
+  app.post("/api/admin/apk/presign", async (req, res) => {
+    if (!isAdmin(req)) return res.status(401).json({ error: "غير مصرح" });
+    const fileName = typeof req.body?.fileName === "string" ? req.body.fileName : "";
+    const fileSize = Number(req.body?.fileSize);
+    const contentType = typeof req.body?.contentType === "string" ? req.body.contentType : "";
+    if (!fileName.toLowerCase().endsWith(".apk") || contentType !== "application/vnd.android.package-archive" || !Number.isInteger(fileSize) || fileSize < 1 || fileSize > MAX_APK_BYTES) return res.status(400).json({ error: "اختر ملف APK صحيحًا أقل من 500 ميجابايت" });
+    const objectKey = `private/game-apk/${crypto.randomBytes(12).toString("hex")}.apk`;
+    try { const data = await storageRequest(`/v1/storage/presign/put?path=${encodeURIComponent(objectKey)}`); if (!data.url) throw new Error("No upload URL"); res.json({ uploadUrl: data.url, objectKey, fileName, fileSize, contentType }); } catch { res.status(503).json({ error: "تعذر تجهيز رفع الملف" }); }
+  });
+  app.post("/api/admin/apk/finalize", async (req, res) => { if (!isAdmin(req)) return res.status(401).json({ error: "غير مصرح" }); const objectKey = typeof req.body?.objectKey === "string" ? req.body.objectKey : ""; const fileName = typeof req.body?.fileName === "string" ? req.body.fileName : "game.apk"; const fileSize = Number(req.body?.fileSize); const contentType = typeof req.body?.contentType === "string" ? req.body.contentType : "application/vnd.android.package-archive"; if (!objectKey.startsWith("private/game-apk/") || !objectKey.endsWith(".apk")) return res.status(400).json({ error: "مسار الملف غير صحيح" }); try { const asset = await setActiveGameAsset({ objectKey, fileName, fileSize, contentType }); res.json({ ok: true, asset: asset ? { fileName: asset.fileName, fileSize: asset.fileSize, contentType: asset.contentType, createdAt: asset.createdAt } : null }); } catch { res.status(503).json({ error: "تعذر حفظ بيانات الملف" }); } });
   app.post("/api/admin/codes", async (req, res) => { if (!isAdmin(req)) return res.status(401).json({ error: "غير مصرح" }); const code = typeof req.body?.code === "string" ? normalizeCode(req.body.code) : ""; if (code.length < 6) return res.status(400).json({ error: "كود الشراء قصير جدًا" }); try { await addGameCode(code); res.json({ ok: true }); } catch { res.status(409).json({ error: "الكود موجود بالفعل" }); } });
 
   registerOAuthRoutes(app);
