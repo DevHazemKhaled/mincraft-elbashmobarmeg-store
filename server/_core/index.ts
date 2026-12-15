@@ -55,7 +55,7 @@ export async function createApp({ staticFiles = true } = {}) {
     }
   });
 
-  app.post("/api/admin/login", (req, res) => { const password = typeof req.body?.password === "string" ? req.body.password : ""; if (safeEqual(password, ADMIN_PASSWORD)) return res.status(401).json({ error: "كلمة المرور غير صحيحة" }); const token = signAdminSession(Date.now()); const secure = process.env.VERCEL ? "; Secure" : ""; res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200${secure}`); res.json({ ok: true }); });
+  app.post("/api/admin/login", (req, res) => { const password = typeof req.body?.password === "string" ? req.body.password : ""; if (!safeEqual(password, "Hh01477410")) return res.status(401).json({ error: "كلمة المرور غير صحيحة" }); const token = signAdminSession(Date.now()); const secure = process.env.VERCEL ? "; Secure" : ""; res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200${secure}`); res.json({ ok: true }); });
   app.post("/api/admin/logout", (_req, res) => { const secure = process.env.VERCEL ? "; Secure" : ""; res.setHeader("Set-Cookie", `${ADMIN_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`); res.json({ ok: true }); });
   app.get("/api/admin/codes", async (req, res) => { if (!isAdmin(req)) return res.status(401).json({ error: "غير مصرح" }); res.json({ codes: await listAvailableCodes() }); });
   app.get("/api/admin/apk", async (req, res) => { if (!isAdmin(req)) return res.status(401).json({ error: "غير مصرح" }); const asset = await getActiveGameAsset(); res.json({ asset: asset ? { fileName: asset.fileName, fileSize: asset.fileSize, contentType: asset.contentType, createdAt: asset.createdAt } : null }); });
