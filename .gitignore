@@ -6,6 +6,12 @@
 dist/
 build/
 *.dist
+.vercel/
+
+# Large/private game binaries — keep the APK in private object storage, never Git
+*.apk
+*.apk.zip
+*.zip
 
 # Environment variables
 .env

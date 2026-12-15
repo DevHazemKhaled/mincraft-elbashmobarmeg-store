@@ -4,9 +4,9 @@ import { toast } from "sonner";
 
 const WA = "201002406273";
 const TG = "https://t.me/+201002406273";
-const HERO = "/manus-storage/public/async-images/hddVmn859eC4twUTnpleus/image-1.webp";
-const CARD = "/manus-storage/public/async-images/hddVmn859eC4twUTnpleus/image-3.webp";
-const MAKER = "/manus-storage/public/async-images/hddVmn859eC4twUTnpleus/image-4.webp";
+const HERO = "/assets/scene-hero.webp";
+const CARD = "/assets/scene-redeem.webp";
+const MAKER = "/assets/scene-maker.webp";
 
 function openWhatsApp() { window.open(`https://wa.me/${WA}?text=${encodeURIComponent("مرحبًا حازم، أريد شراء Minecraft بسعر 14.99 جنيه مصري")}`, "_blank", "noopener,noreferrer"); }
 
