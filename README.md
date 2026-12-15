@@ -1,4 +1,4 @@
-# BlockKey — متجر أكواد الألعاب
+# متجر الباشمبرمج — متجر أكواد الألعاب
 
 React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
 
