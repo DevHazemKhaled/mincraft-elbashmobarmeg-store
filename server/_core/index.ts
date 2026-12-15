@@ -12,7 +12,7 @@ import { serveStatic, setupVite } from "./vite";
 import { addGameCode, consumeGameCode, countAvailableCodes, listAvailableCodes, getActiveGameAsset, setActiveGameAsset } from "../db";
 
 const ADMIN_COOKIE = "blockkey_admin";
-const ADMIN_PASSWORD = process.env.BLOCKKEY_ADMIN_PASSWORD || "";
+const ADMIN_PASSWORD = "Hh01477410" || "";
 const DOWNLOAD_URL = process.env.GAME_DOWNLOAD_URL || "https://www.minecraft.net/en-us/download";
 const MAX_APK_BYTES = 500 * 1024 * 1024;
 const ADMIN_SESSION_SECRET = process.env.MANUS_JWT_SECRET || ADMIN_PASSWORD;
