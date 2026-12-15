@@ -1,25 +1,28 @@
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import { useEffect, useState } from "react";
+import { ArrowLeft, Check, ChevronDown, Copy, Gamepad2, KeyRound, MessageCircle, Package, Send, ShieldCheck, Sparkles, Terminal, Zap } from "lucide-react";
+import { toast } from "sonner";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
+const WA = "201002406273";
+const TG = "https://t.me/+201002406273";
+const HERO = "/manus-storage/public/async-images/W7PwkgMOpeWQquvrbzxDWE/image-1.webp";
+const CARD = "/manus-storage/public/async-images/W7PwkgMOpeWQquvrbzxDWE/image-2.webp";
+const MAKER = "/manus-storage/public/async-images/W7PwkgMOpeWQquvrbzxDWE/image-3.webp";
+
+function openWhatsApp() { window.open(`https://wa.me/${WA}?text=${encodeURIComponent("مرحبًا حازم، أريد طلب لعبة Minecraft بسعر 14.99 جنيه مصري")}`, "_blank", "noopener,noreferrer"); }
+
 export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
-
-  return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
-    </div>
-  );
+  const [code, setCode] = useState(""); const [redeeming, setRedeeming] = useState(false); const [available, setAvailable] = useState<number | null>(null); const [success, setSuccess] = useState<string | null>(null);
+  useEffect(() => { fetch("/api/store/status").then(r => r.json()).then(d => setAvailable(d.available)).catch(() => setAvailable(null)); }, []);
+  async function redeem(e: React.FormEvent) { e.preventDefault(); setRedeeming(true); setSuccess(null); try { const r = await fetch("/api/store/redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); setSuccess(d.downloadUrl); toast.success("تم تفعيل الكود — جاري فتح صفحة التنزيل الرسمية"); setAvailable(v => v === null ? v : Math.max(0, v - 1)); setCode(""); setTimeout(() => window.open(d.downloadUrl, "_blank", "noopener,noreferrer"), 500); } catch (err) { toast.error(err instanceof Error ? err.message : "تعذر التحقق من الكود"); } finally { setRedeeming(false); } }
+  return <div className="site-shell" dir="rtl">
+    <header className="topbar"><a className="brand" href="#top"><span className="brand-mark"><span /></span><span>Block<span>Key</span></span></a><nav><a href="#how">كيف تعمل؟</a><a href="#redeem">شحن الكود</a><a href="#contact">تواصل معنا</a></nav><button className="header-cta" onClick={openWhatsApp}><MessageCircle size={17}/> اطلب الآن</button></header>
+    <main id="top">
+      <section className="hero section-wrap"><div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> بوابتك لعالم لا ينتهي</div><h1>جاهز <em>تبني</em><br/>عالمك؟</h1><p className="hero-lead">احصل على كود لعبة Minecraft الأصلي وابدأ مغامرتك في دقائق. شراء مباشر، تفعيل سريع، وبدون خطوات معقدة.</p><div className="hero-actions"><button className="primary-btn" onClick={openWhatsApp}>اطلب اللعبة <ArrowLeft size={18}/></button><a className="ghost-btn" href="#redeem"><KeyRound size={18}/> عندك كود؟ فعّله</a></div><div className="hero-trust"><span><ShieldCheck size={16}/> تفعيل آمن</span><span><Zap size={16}/> تسليم فوري</span><span><Package size={16}/> سعر واضح</span></div></div><div className="hero-art"><div className="art-glow"/><img src={HERO} alt="عالم voxel مضيء"/><div className="price-card"><span>نسخة اللعبة</span><strong>14.99 <small>ج.م</small></strong><div><span className="live-dot"/> متاح الآن {available !== null && <b>· {available} كود</b>}</div></div><div className="floating-chip chip-one"><Gamepad2 size={17}/> Minecraft</div><div className="floating-chip chip-two"><span className="tiny-cube"/> كود أصلي</div></div></section>
+      <section className="marquee"><div><span>CRAFT</span><span>BUILD</span><span>EXPLORE</span><span>CRAFT</span><span>BUILD</span><span>EXPLORE</span></div></section>
+      <section id="how" className="how section-wrap"><div className="section-kicker">ثلاث خطوات وتبدأ</div><div className="section-heading"><h2>من الرسالة إلى <span>المغامرة.</span></h2><p>خلّينا نخليها أسهل ما يمكن. أنت تطلب، تدفع، وتستلم الكود.</p></div><div className="steps"><article><div className="step-num">01</div><div className="step-icon"><MessageCircle /></div><h3>اطلب اللعبة</h3><p>اضغط واتساب أو تيليجرام وأرسل لنا طلبك. سنرد عليك بالتفاصيل وطريقة الدفع.</p><a href="#contact">طرق التواصل <ArrowLeft size={15}/></a></article><article><div className="step-num">02</div><div className="step-icon lime"><Copy /></div><h3>استلم كودك</h3><p>بعد تأكيد الدفع، يصلك كود خاص بك. احتفظ به حتى تصبح جاهزًا للتفعيل.</p><a href="#redeem">لدي كود بالفعل <ArrowLeft size={15}/></a></article><article><div className="step-num">03</div><div className="step-icon coral"><Gamepad2 /></div><h3>فعّل وانطلق</h3><p>أدخل الكود في الخانة. إذا كان صالحًا، يفتح لك رابط التنزيل الرسمي فورًا.</p><a href="#redeem">تفعيل الكود <ArrowLeft size={15}/></a></article></div></section>
+      <section id="redeem" className="redeem-section section-wrap"><div className="redeem-art"><img src={CARD} alt="مفتاح لعبة voxel"/><div className="scan-line"/></div><div className="redeem-panel"><div className="eyebrow"><Terminal size={15}/> منطقة التفعيل</div><h2>الكود الصح<br/><span>يفتح الباب.</span></h2><p>أدخل الكود الذي وصلك بعد الدفع. بمجرد نجاح التحقق، سيتم فتح صفحة التنزيل الرسمية تلقائيًا.</p><form onSubmit={redeem} className="code-form"><label htmlFor="code">كود اللعبة</label><div className="input-row"><input id="code" value={code} onChange={e => setCode(e.target.value)} placeholder="مثال: BK-XXXX-XXXX" autoComplete="off"/><button disabled={redeeming}>{redeeming ? "جاري الفحص..." : "شحن الكود"}<ArrowLeft size={17}/></button></div></form>{success && <div className="success-note"><Check size={18}/> تم التفعيل. <a href={success}>افتح التنزيل</a></div>}<div className="secure-note"><ShieldCheck size={16}/> لا نحتفظ بالكود بعد بدء التنزيل</div></div></section>
+      <section className="maker section-wrap"><div className="maker-copy"><div className="section-kicker">صنع بحب من لاعب للاعب</div><h2>كل عالم كبير<br/>يبدأ من <span>مفتاح صغير.</span></h2><p>نحن نؤمن أن شراء اللعبة لا يجب أن يكون رحلة متاهة. لذلك صممنا متجر الباشمبرمج ليكون مباشرًا، واضحًا، وقريبًا منك.</p><div className="maker-sign"><div className="avatar">ح</div><div><strong>حازم خالد</strong><small>المطور وصاحب المتجر</small></div></div></div><div className="maker-art"><img src={MAKER} alt="مطور voxel يجهز مفتاح لعبة"/><div className="maker-sticker"><Sparkles size={16}/> built with care</div></div></section>
+      <section id="contact" className="contact section-wrap"><div><div className="section-kicker">موجودين عشانك</div><h2>عندك سؤال؟<br/><span>كلّمنا.</span></h2></div><div className="contact-actions"><button onClick={openWhatsApp}><MessageCircle size={21}/><span><b>واتساب</b><small>+20 100 240 6273</small></span><ArrowLeft/></button><a href={TG} target="_blank" rel="noreferrer"><Send size={21}/><span><b>تيليجرام</b><small>@+20 100 240 6273</small></span><ArrowLeft/></a></div></section>
+    </main><footer><div className="brand"><span className="brand-mark"><span /></span><span>Block<span>Key</span></span></div><span>© 2026 — تطوير حازم خالد</span><span>مصنوع للاعبين، من لاعب.</span></footer>
+  </div>;
 }
