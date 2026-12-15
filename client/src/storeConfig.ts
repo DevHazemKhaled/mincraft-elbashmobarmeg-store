@@ -2,7 +2,7 @@
 // اكتب أكواد الشراء داخل القائمة، كل كود بين علامتي اقتباس.
 export const PURCHASE_CODES: string[] = [
   // "BK-2026-XXXX",
-  "HAZEM_HIMA",
+  "HAZEM_HIMA1",
 ];
 
 // ارفع ملف minecraft-26-70.apk بجانب ملفات الموقع، أو ضع هنا رابط APK عام مباشر.
